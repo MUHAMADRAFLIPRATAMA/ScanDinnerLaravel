@@ -1,17 +1,1 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Dashboard') }}
-        </h2>
-    </x-slot>
-
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    {{ __("You're logged in!") }}
-                </div>
-            </div>
-        </div>
-    </div>
-</x-app-layout>
+<x-app-layout><x-slot name="header"><h2 class="font-semibold text-xl text-gray-800 leading-tight">Panel {{ auth()->user()->role === 'admin' ? 'Admin ScanDine' : ($cafe->name ?? 'Pemilik') }}</h2></x-slot><div class="py-8"><div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6"><div class="grid grid-cols-1 md:grid-cols-3 gap-4"><div class="bg-white p-6 rounded-lg shadow"><b>{{ $orders->count() }}</b><p>Pesanan</p></div><div class="bg-white p-6 rounded-lg shadow"><b>{{ $menus->count() }}</b><p>Menu aktif</p></div><div class="bg-white p-6 rounded-lg shadow"><b>{{ $cafe->name ?? 'Semua cafe' }}</b><p>Outlet</p></div></div>@if(auth()->user()->role === 'admin')<div class="bg-white p-6 rounded-lg shadow"><h3 class="font-bold mb-3">Tambah Cafe</h3><form method="post" action="/admin/cafes" class="flex gap-2">@csrf<input name="name" required placeholder="Nama cafe" class="border rounded px-3 py-2"><button class="bg-green-700 text-white rounded px-4">Simpan & Buat QR</button></form></div>@endif<div class="bg-white p-6 rounded-lg shadow"><h3 class="font-bold mb-3">Pesanan terbaru</h3><table class="min-w-full text-sm"><tr class="text-left"><th>Kode</th><th>Status</th><th>Total</th></tr>@forelse($orders as $order)<tr class="border-t"><td>{{ $order->code }}</td><td>{{ $order->status }}</td><td>Rp{{ number_format($order->total,0,',','.') }}</td></tr>@empty<tr><td colspan="3">Belum ada pesanan.</td></tr>@endforelse</table></div></div></div></x-app-layout>
