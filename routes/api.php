@@ -13,9 +13,11 @@ Route::post('/regisadmin', function (Request $r) {
 });
 
 Route::post('/regisowner', function (Request $r) {
-    $data = $r->validate(['name'=>'required|string|max:255','email'=>'required|email|unique:users,email','password'=>'required|string|min:8|confirmed']);
-    $user = User::create([...$data, 'password'=>Hash::make($data['password']), 'role'=>'owner', 'cafe_id'=>null]);
-    return response()->json(['message'=>'Registrasi berhasil','token'=>auth('api')->login($user),'token_type'=>'Bearer','user'=>$user], 201);
+    $data = $r->validate(['name'=>'required|string|max:255','cafe_name'=>'required|string|max:120','whatsapp'=>'required|string|max:25','email'=>'required|email|unique:users,email','password'=>'required|string|min:8|confirmed']);
+    $slug = \Illuminate\Support\Str::slug($data['cafe_name']).'-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(5));
+    $cafeId = \Illuminate\Support\Facades\DB::table('cafes')->insertGetId(['name'=>$data['cafe_name'],'slug'=>$slug,'status'=>'trial','created_at'=>now(),'updated_at'=>now()]);
+    $user = User::create(['name'=>$data['name'],'email'=>$data['email'],'whatsapp'=>$data['whatsapp'],'password'=>Hash::make($data['password']),'role'=>'owner','cafe_id'=>$cafeId]);
+    return response()->json(['message'=>'Registrasi owner berhasil','token'=>auth('api')->login($user),'token_type'=>'Bearer','user'=>$user], 201);
 });
 
 $jwtLogin = function (Request $r, string $role) {
