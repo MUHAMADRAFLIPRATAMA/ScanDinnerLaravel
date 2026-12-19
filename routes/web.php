@@ -19,6 +19,15 @@ $jwtLogin = function (\Illuminate\Http\Request $r, string $role) {
 };
 Route::post('/loginadmin', fn (\Illuminate\Http\Request $r) => $jwtLogin($r, 'admin'));
 Route::post('/loginowner', fn (\Illuminate\Http\Request $r) => $jwtLogin($r, 'owner'));
+
+$jwtRegister = function (\Illuminate\Http\Request $r, string $role) {
+    if ($role === 'admin') abort_unless(auth('api')->check() && auth('api')->user()->role === 'admin', 403);
+    $data = $r->validate(['name'=>'required|string|max:255','email'=>'required|email|unique:users,email','password'=>'required|string|min:8|confirmed']);
+    $user = \App\Models\User::create([...$data, 'password'=>\Illuminate\Support\Facades\Hash::make($data['password']), 'role'=>$role, 'cafe_id'=>null]);
+    return response()->json(['message'=>'Registrasi '.$role.' berhasil','token'=>auth('api')->login($user),'token_type'=>'Bearer','user'=>$user], 201);
+};
+Route::post('/regisadmin', fn (\Illuminate\Http\Request $r) => $jwtRegister($r, 'admin'));
+Route::post('/regisowner', fn (\Illuminate\Http\Request $r) => $jwtRegister($r, 'owner'));
 Route::get('/dashboard', function () {
     abort_unless(in_array(auth()->user()->role, ['admin', 'owner'], true), 403);
     $isAdmin = auth()->user()->role === 'admin'; $cafeId = auth()->user()->cafe_id;
@@ -26,7 +35,7 @@ Route::get('/dashboard', function () {
     $menus = DB::table('menu_items')->when(!$isAdmin, fn($q) => $q->where('cafe_id',$cafeId))->get();
     $cafes = $isAdmin ? DB::table('cafes')->latest()->get() : collect();
     $tables = $cafeId ? DB::table('tables')->where('cafe_id',$cafeId)->get() : collect();
-    return view('dashboard', ['cafe' => $cafeId ? DB::table('cafes')->find($cafeId) : null, compact('orders','menus','cafes','tables')]);
+    return view('dashboard', array_merge(['cafe' => $cafeId ? DB::table('cafes')->find($cafeId) : null], compact('orders','menus','cafes','tables')));
 })->middleware(['auth'])->name('dashboard');
 Route::patch('/orders/{id}/status', function(\Illuminate\Http\Request $r, int $id) {
     $user = auth()->user(); $order = DB::table('orders')->find($id); abort_unless($order && ($user->role === 'admin' || $user->cafe_id === $order->cafe_id), 403);
