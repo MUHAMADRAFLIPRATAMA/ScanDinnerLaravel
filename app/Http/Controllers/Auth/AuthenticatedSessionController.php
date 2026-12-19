@@ -14,9 +14,10 @@ class AuthenticatedSessionController extends Controller
     /**
      * Display the login view.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.login');
+        $role = in_array($request->route('role'), ['admin', 'owner'], true) ? $request->route('role') : 'admin';
+        return view('auth.login', compact('role'));
     }
 
     /**

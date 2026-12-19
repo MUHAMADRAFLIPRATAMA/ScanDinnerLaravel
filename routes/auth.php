@@ -17,6 +17,10 @@ Route::middleware('guest')->group(function () {
 
     Route::post('register', [RegisteredUserController::class, 'store']);
 
+    Route::get('login/{role}', [AuthenticatedSessionController::class, 'create'])
+        ->whereIn('role', ['admin', 'owner'])
+        ->name('login.role');
+
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
