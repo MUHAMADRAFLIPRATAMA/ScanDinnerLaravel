@@ -18,9 +18,11 @@ class RegisteredUserController extends Controller
     /**
      * Display the registration view.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.register');
+        $role = in_array($request->route('role'), ['admin', 'owner'], true) ? $request->route('role') : 'owner';
+        abort_unless($role === 'owner' || (auth()->check() && auth()->user()->role === 'admin'), 403);
+        return view('auth.register', compact('role'));
     }
 
     /**
@@ -30,6 +32,8 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $role = $request->input('role', 'owner');
+        abort_unless($role === 'owner' || (auth()->check() && auth()->user()->role === 'admin'), 403);
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
@@ -40,6 +44,8 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'role' => $request->input('role', 'owner'),
+            'cafe_id' => null,
         ]);
 
         event(new Registered($user));

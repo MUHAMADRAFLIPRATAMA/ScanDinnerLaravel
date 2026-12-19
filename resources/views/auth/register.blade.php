@@ -1,5 +1,7 @@
 <x-guest-layout>
+    <div style="display:inline-block;background:#e4f5e9;color:#126343;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:800;margin-bottom:18px">Daftar {{ ($role ?? 'owner') === 'admin' ? 'Admin ScanDine' : 'Owner Cafe' }}</div>
     <form method="POST" action="{{ route('register') }}">
+        <input type="hidden" name="role" value="{{ $role ?? 'owner' }}">
         @csrf
 
         <!-- Name -->
