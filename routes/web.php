@@ -9,9 +9,19 @@ use Illuminate\Support\Str;
 Route::get('/', fn () => view('scandine'));
 Route::get('/dashboard', function () {
     abort_unless(auth()->user()->role === 'admin' || auth()->user()->cafe_id, 403);
-    $cafeId = auth()->user()->cafe_id;
-    return view('dashboard', ['cafe' => $cafeId ? DB::table('cafes')->find($cafeId) : null, 'orders' => $cafeId ? DB::table('orders')->where('cafe_id',$cafeId)->latest()->get() : collect(), 'menus' => $cafeId ? DB::table('menu_items')->where('cafe_id',$cafeId)->get() : collect()]);
+    $isAdmin = auth()->user()->role === 'admin'; $cafeId = auth()->user()->cafe_id;
+    $orders = DB::table('orders')->when(!$isAdmin, fn($q) => $q->where('cafe_id',$cafeId))->latest()->get();
+    $menus = DB::table('menu_items')->when(!$isAdmin, fn($q) => $q->where('cafe_id',$cafeId))->get();
+    $cafes = $isAdmin ? DB::table('cafes')->latest()->get() : collect();
+    $tables = $cafeId ? DB::table('tables')->where('cafe_id',$cafeId)->get() : collect();
+    return view('dashboard', ['cafe' => $cafeId ? DB::table('cafes')->find($cafeId) : null, compact('orders','menus','cafes','tables')]);
 })->middleware(['auth'])->name('dashboard');
+Route::patch('/orders/{id}/status', function(\Illuminate\Http\Request $r, int $id) {
+    $user = auth()->user(); $order = DB::table('orders')->find($id); abort_unless($order && ($user->role === 'admin' || $user->cafe_id === $order->cafe_id), 403);
+    $r->validate(['status'=>'required|in:baru,diproses,siap,selesai,ditolak']); DB::table('orders')->where('id',$id)->update(['status'=>$r->status,'updated_at'=>now()]); return back()->with('ok','Status pesanan diperbarui.');
+})->middleware('auth');
+Route::post('/owner/menu', function(\Illuminate\Http\Request $r) { $u=auth()->user(); abort_unless($u->cafe_id,403); $d=$r->validate(['name'=>'required','price'=>'required|integer|min:0']); DB::table('menu_items')->insert([...$d,'cafe_id'=>$u->cafe_id,'available'=>true,'created_at'=>now(),'updated_at'=>now()]); return back()->with('ok','Menu ditambahkan.'); })->middleware('auth');
+Route::patch('/owner/tables/{id}', function(\Illuminate\Http\Request $r, int $id) { $u=auth()->user(); abort_unless(DB::table('tables')->where('id',$id)->where('cafe_id',$u->cafe_id)->exists(),403); $r->validate(['active'=>'required|boolean']); DB::table('tables')->where('id',$id)->update(['active'=>$r->boolean('active')]); return back()->with('ok','Meja diperbarui.'); })->middleware('auth');
 Route::get('/{slug}/meja/{token}', function($slug,$token){$c=DB::table('cafes')->where('slug',$slug)->first();$t=$c?DB::table('tables')->where('cafe_id',$c->id)->where('token',$token)->where('active',1)->first():null;abort_unless($c&&$t,404);$menu=DB::table('menu_items')->where('cafe_id',$c->id)->where('available',1)->get();return view('customer',compact('c','t','menu'));})->where(['slug'=>'[a-z0-9-]+','token'=>'[A-Za-z0-9]+']);
 Route::post('/admin/cafes',function(\Illuminate\Http\Request $r){abort_unless(auth()->check() && auth()->user()->role === 'admin',403);$d=$r->validate(['name'=>'required|string|max:120']);$slug=Str::slug($d['name']).'-'.Str::lower(Str::random(5));$id=DB::table('cafes')->insertGetId(['name'=>$d['name'],'slug'=>$slug,'status'=>'trial','created_at'=>now(),'updated_at'=>now()]);DB::table('tables')->insert(['cafe_id'=>$id,'number'=>'1','token'=>Str::random(32),'created_at'=>now(),'updated_at'=>now()]);return back()->with('ok','Kafe dibuat dan QR meja otomatis tersedia.');})->middleware('auth');
 
