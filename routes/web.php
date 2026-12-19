@@ -11,21 +11,6 @@ Route::get('/customer', fn () => redirect('/'))->name('customer.start');
 Route::get('/customer/{slug}', function ($slug) { $cafe = DB::table('cafes')->where('slug', $slug)->where('status', '!=', 'stopped')->firstOrFail(); $tables = DB::table('tables')->where('cafe_id', $cafe->id)->where('active', true)->orderBy('number')->get(); return view('customer-entry', compact('cafe','tables')); })->name('customer.cafe');
 Route::get('/customer/{slug}/meja/{token}', fn($slug,$token) => redirect('/'.$slug.'/meja/'.$token));
 
-$jwtLogin = function (\Illuminate\Http\Request $r, string $role) {
-    $data = $r->validate(['email'=>'required|email','password'=>'required|string']);
-    $token = auth('api')->attempt(['email'=>$data['email'],'password'=>$data['password'],'role'=>$role]);
-    abort_unless($token, 401, 'Email atau password salah.');
-    return response()->json(['message'=>'Login '.$role.' berhasil','token'=>$token,'token_type'=>'Bearer','expires_in'=>auth('api')->factory()->getTTL()*60,'user'=>auth('api')->user()]);
-};
-Route::post('/loginadmin', fn (\Illuminate\Http\Request $r) => $jwtLogin($r, 'admin'));
-Route::post('/loginowner', fn (\Illuminate\Http\Request $r) => $jwtLogin($r, 'owner'));
-
-$jwtRegister = function (\Illuminate\Http\Request $r, string $role) {
-    if ($role === 'admin') abort_unless(auth('api')->check() && auth('api')->user()->role === 'admin', 403);
-    $data = $r->validate(['name'=>'required|string|max:255','email'=>'required|email|unique:users,email','password'=>'required|string|min:8|confirmed']);
-    $user = \App\Models\User::create([...$data, 'password'=>\Illuminate\Support\Facades\Hash::make($data['password']), 'role'=>$role, 'cafe_id'=>null]);
-    return response()->json(['message'=>'Registrasi '.$role.' berhasil','token'=>auth('api')->login($user),'token_type'=>'Bearer','user'=>$user], 201);
-};
 Route::get('/dashboard', function () {
     abort_unless(in_array(auth()->user()->role, ['admin', 'owner'], true), 403);
     $isAdmin = auth()->user()->role === 'admin'; $cafeId = auth()->user()->cafe_id;

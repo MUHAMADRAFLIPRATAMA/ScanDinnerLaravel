@@ -5,9 +5,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/auth/register', function (Request $r) {
-    $data = $r->validate(['name'=>'required|string|max:255','email'=>'required|email|unique:users,email','password'=>'required|string|min:8|confirmed','role'=>'required|in:owner']);
-    $user = User::create([...$data, 'password'=>Hash::make($data['password']), 'cafe_id'=>null]);
+Route::post('/regisadmin', function (Request $r) {
+    abort_unless(auth('api')->check() && auth('api')->user()->role === 'admin', 403);
+    $data = $r->validate(['name'=>'required|string|max:255','email'=>'required|email|unique:users,email','password'=>'required|string|min:8|confirmed']);
+    $user = User::create([...$data, 'password'=>Hash::make($data['password']), 'role'=>'admin', 'cafe_id'=>null]);
+    return response()->json(['message'=>'Registrasi admin berhasil','token'=>auth('api')->login($user),'token_type'=>'Bearer','user'=>$user], 201);
+});
+
+Route::post('/regisowner', function (Request $r) {
+    $data = $r->validate(['name'=>'required|string|max:255','email'=>'required|email|unique:users,email','password'=>'required|string|min:8|confirmed']);
+    $user = User::create([...$data, 'password'=>Hash::make($data['password']), 'role'=>'owner', 'cafe_id'=>null]);
     return response()->json(['message'=>'Registrasi berhasil','token'=>auth('api')->login($user),'token_type'=>'Bearer','user'=>$user], 201);
 });
 
