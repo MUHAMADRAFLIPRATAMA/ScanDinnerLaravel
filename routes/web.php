@@ -11,7 +11,7 @@ Route::get('/customer', fn () => redirect('/'))->name('customer.start');
 Route::get('/customer/{slug}', function ($slug) { $cafe = DB::table('cafes')->where('slug', $slug)->where('status', '!=', 'stopped')->firstOrFail(); $tables = DB::table('tables')->where('cafe_id', $cafe->id)->where('active', true)->orderBy('number')->get(); return view('customer-entry', compact('cafe','tables')); })->name('customer.cafe');
 Route::get('/customer/{slug}/meja/{token}', fn($slug,$token) => redirect('/'.$slug.'/meja/'.$token));
 Route::get('/dashboard', function () {
-    abort_unless(auth()->user()->role === 'admin' || auth()->user()->cafe_id, 403);
+    abort_unless(in_array(auth()->user()->role, ['admin', 'owner'], true), 403);
     $isAdmin = auth()->user()->role === 'admin'; $cafeId = auth()->user()->cafe_id;
     $orders = DB::table('orders')->when(!$isAdmin, fn($q) => $q->where('cafe_id',$cafeId))->latest()->get();
     $menus = DB::table('menu_items')->when(!$isAdmin, fn($q) => $q->where('cafe_id',$cafeId))->get();
