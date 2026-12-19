@@ -12,6 +12,8 @@ Route::get('/customer/{slug}', function ($slug) { $cafe = DB::table('cafes')->wh
 Route::get('/customer/{slug}/meja/{token}', fn($slug,$token) => redirect('/'.$slug.'/meja/'.$token));
 Route::get('/loginadmin', fn () => view('jwt-login-perfect', ['role' => 'admin']));
 Route::get('/loginowner', fn () => view('jwt-login-perfect', ['role' => 'owner']));
+Route::get('/regisadmin', fn () => view('jwt-register', ['role' => 'admin']));
+Route::get('/regisowner', fn () => view('jwt-register', ['role' => 'owner']));
 
 Route::get('/dashboard', function () {
     abort_unless(in_array(auth()->user()->role, ['admin', 'owner'], true), 403);
