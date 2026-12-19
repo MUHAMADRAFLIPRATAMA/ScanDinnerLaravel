@@ -26,8 +26,6 @@ $jwtRegister = function (\Illuminate\Http\Request $r, string $role) {
     $user = \App\Models\User::create([...$data, 'password'=>\Illuminate\Support\Facades\Hash::make($data['password']), 'role'=>$role, 'cafe_id'=>null]);
     return response()->json(['message'=>'Registrasi '.$role.' berhasil','token'=>auth('api')->login($user),'token_type'=>'Bearer','user'=>$user], 201);
 };
-Route::post('/regisadmin', fn (\Illuminate\Http\Request $r) => $jwtRegister($r, 'admin'));
-Route::post('/regisowner', fn (\Illuminate\Http\Request $r) => $jwtRegister($r, 'owner'));
 Route::get('/dashboard', function () {
     abort_unless(in_array(auth()->user()->role, ['admin', 'owner'], true), 403);
     $isAdmin = auth()->user()->role === 'admin'; $cafeId = auth()->user()->cafe_id;
@@ -52,4 +50,4 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__.'/auth.php';
+// Auth web routes removed. Authentication uses JWT API routes only.
