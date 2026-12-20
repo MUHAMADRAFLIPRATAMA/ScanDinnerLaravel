@@ -30,7 +30,7 @@ Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
     $orders = DB::table('orders')->when(!$isAdmin, fn($q) => $q->where('cafe_id',$cafeId))->latest()->get();
     $menus = DB::table('menu_items')->when(!$isAdmin, fn($q) => $q->where('cafe_id',$cafeId))->get();
     $cafes = $isAdmin ? DB::table('cafes')->latest()->get() : collect();
-    $tables = $cafeId ? DB::table('tables')->where('cafe_id',$cafeId)->get() : collect();
+    $tables = $isAdmin ? DB::table('tables')->get() : ($cafeId ? DB::table('tables')->where('cafe_id',$cafeId)->get() : collect());
     return view('dashboard', array_merge(['cafe' => $cafeId ? DB::table('cafes')->find($cafeId) : null, 'user' => $user], compact('orders','menus','cafes','tables')));
 })->name('dashboard');
 Route::patch('/orders/{id}/status', function(\Illuminate\Http\Request $r, int $id) {
