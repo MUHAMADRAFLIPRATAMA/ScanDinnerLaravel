@@ -1,0 +1,12 @@
+services:
+  scandiner:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - scandiner_laravel_data:/var/www/html/database
+      - scandiner_storage:/var/www/html/storage
+    restart: unless-stopped
+volumes:
+  scandiner_laravel_data:
+  scandiner_storage:
