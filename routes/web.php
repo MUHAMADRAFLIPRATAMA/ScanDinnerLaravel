@@ -7,7 +7,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-Route::get('/', fn () => view('scandine', ['cafes' => DB::table('cafes')->where('status', '!=', 'stopped')->orderBy('name')->get()]));
+Route::get('/', function () {
+    $cafes = DB::table('cafes')->where('status', '!=', 'stopped')->orderBy('name')->get()->unique('name')->values();
+    return view('scandine', compact('cafes'));
+});
 Route::get('/customer', fn () => redirect('/'))->name('customer.start');
 Route::get('/customer/{slug}', function ($slug) { $cafe = DB::table('cafes')->where('slug', $slug)->where('status', '!=', 'stopped')->firstOrFail(); $tables = DB::table('tables')->where('cafe_id', $cafe->id)->where('active', true)->orderBy('number')->get(); return view('customer-entry', compact('cafe','tables')); })->name('customer.cafe');
 Route::get('/customer/{slug}/meja/{token}', fn($slug,$token) => redirect('/'.$slug.'/meja/'.$token));
