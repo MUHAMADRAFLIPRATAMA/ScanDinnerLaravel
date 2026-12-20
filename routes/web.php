@@ -24,9 +24,12 @@ Route::get('/regisowner', fn () => view('jwt-register-perfect', ['role' => 'owne
 
 Route::post('/web-login-token', function (\Illuminate\Http\Request $request) { $token=$request->input('token'); abort_unless($token,401); $user=auth('api')->setToken($token)->user(); abort_unless($user && in_array($user->role,['admin','owner'],true),401); \Illuminate\Support\Facades\Auth::login($user); $request->session()->regenerate(); return response()->json(['ok'=>true]); });
 
-Route::get('/owner', fn () => redirect()->route('dashboard'))->name('owner');
+Route::get('/owner', function () {
+    return auth()->check() ? redirect()->route('dashboard') : redirect('/loginowner');
+})->name('owner');
 Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
-    $user = auth()->user(); abort_unless($user && in_array($user->role, ['admin', 'owner'], true), 401);
+    $user = auth()->user();
+    if (!$user || !in_array($user->role, ['admin', 'owner'], true)) return redirect('/loginowner');
     $isAdmin = $user->role === 'admin'; $cafeId = $user->cafe_id;
     $orders = DB::table('orders')->when(!$isAdmin, fn($q) => $q->where('cafe_id',$cafeId))->latest()->get();
     $menus = DB::table('menu_items')->when(!$isAdmin, fn($q) => $q->where('cafe_id',$cafeId))->get();
