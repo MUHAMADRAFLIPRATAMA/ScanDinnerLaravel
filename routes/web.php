@@ -24,6 +24,7 @@ Route::get('/regisowner', fn () => view('jwt-register-perfect', ['role' => 'owne
 
 Route::post('/web-login-token', function (\Illuminate\Http\Request $request) { $token=$request->input('token'); abort_unless($token,401); $user=auth('api')->setToken($token)->user(); abort_unless($user && in_array($user->role,['admin','owner'],true),401); \Illuminate\Support\Facades\Auth::login($user); $request->session()->regenerate(); return response()->json(['ok'=>true]); });
 
+Route::get('/owner', fn () => redirect()->route('dashboard'))->name('owner');
 Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
     $user = auth()->user(); abort_unless($user && in_array($user->role, ['admin', 'owner'], true), 401);
     $isAdmin = $user->role === 'admin'; $cafeId = $user->cafe_id;
@@ -45,7 +46,7 @@ Route::delete('/admin/cafes/{id}',function(int $id){abort_unless(auth()->user()?
 Route::delete('/orders/{id}',function(int $id){$u=auth()->user();$q=DB::table('orders')->where('id',$id);if($u->role!=='admin')$q->where('cafe_id',$u->cafe_id);abort_unless($q->exists(),404);$q->delete();return back()->with('ok','Pesanan dihapus.');})->middleware('auth');
 Route::post('/owner/menu', function(\Illuminate\Http\Request $r) { $u=auth()->user(); abort_unless($u->cafe_id,403); $d=$r->validate(['name'=>'required','price'=>'required|integer|min:0','image'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:2048']); $path=$r->hasFile('image') ? $r->file('image')->store('menu-images','public') : null; DB::table('menu_items')->insert(['name'=>$d['name'],'price'=>$d['price'],'image_path'=>$path,'cafe_id'=>$u->cafe_id,'available'=>true,'created_at'=>now(),'updated_at'=>now()]); return back()->with('ok','Menu ditambahkan.'); })->middleware('auth');
 Route::post('/owner/tables', function(\Illuminate\Http\Request $r) {
-    $u=auth()->user(); abort_unless($u && $u->role === 'owner' && $u->cafe_id,403);
+    $u=auth()->user(); abort_unless($u && $u->role === 'owner' && $u->cafe_id,403); abort_if(DB::table('tables')->where('cafe_id',$u->cafe_id)->count() >= 40,422,'Batas meja maksimal 40.');
     $last=DB::table('tables')->where('cafe_id',$u->cafe_id)->orderByDesc('id')->value('number');
     $number=(int)$last+1;
     do {$token=Str::random(32);} while(DB::table('tables')->where('token',$token)->exists());
