@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 Route::get('/', function () {
-    $cafes = DB::table('cafes')->where('status', '!=', 'stopped')->where('name', 'not like', 'Test Cafe%')->orderBy('name')->get()->unique('name')->values();
+    $cafes = DB::table('cafes')->where('status', '!=', 'stopped')->where('name', 'not like', 'Test Cafe%')->where('name', 'not like', '%Test%')->orderBy('name')->get()->unique('name')->values();
     return view('scandine', compact('cafes'));
 });
 Route::get('/customer', fn () => redirect('/'))->name('customer.start');
