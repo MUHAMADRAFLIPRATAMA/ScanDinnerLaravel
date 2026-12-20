@@ -22,7 +22,16 @@ Route::get('/register', fn () => redirect('/regisowner'))->name('register');
 Route::get('/regisadmin', fn () => view('jwt-register-perfect', ['role' => 'admin']));
 Route::get('/regisowner', fn () => view('jwt-register-perfect', ['role' => 'owner']));
 
-Route::post('/web-login-token', function (\Illuminate\Http\Request $request) { $token=$request->input('token'); abort_unless($token,401); $user=auth('api')->setToken($token)->user(); abort_unless($user && in_array($user->role,['admin','owner'],true),401); \Illuminate\Support\Facades\Auth::login($user); $request->session()->regenerate(); return response()->json(['ok'=>true]); });
+Route::post('/web-login-token', function (\Illuminate\Http\Request $request) {
+    $token = $request->input('token');
+    $user = $token ? auth('api')->setToken($token)->user() : null;
+    if (!$user || !in_array($user->role, ['admin', 'owner'], true)) {
+        return response()->json(['ok' => false, 'redirect' => url('/loginowner')], 200);
+    }
+    \Illuminate\Support\Facades\Auth::login($user);
+    $request->session()->regenerate();
+    return response()->json(['ok' => true]);
+});
 
 Route::get('/owner', fn () => redirect()->route('dashboard'))->name('owner');
 Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
